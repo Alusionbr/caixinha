@@ -4,17 +4,28 @@ import { configurado, supabase } from './supabase'
 import { msgErro } from './util'
 import Painel from './paginas/Painel'
 import Aportes from './paginas/Aportes'
-import Mercadorias from './paginas/Mercadorias'
+import Vendas from './paginas/Vendas'
+import Emprestimos from './paginas/Emprestimos'
+import Pedidos from './paginas/Pedidos'
+import Estoque from './paginas/Estoque'
+import Clientes from './paginas/Clientes'
 import LivroCaixa from './paginas/LivroCaixa'
 
-export type Socio = { id: string; nome: string; user_id: string }
+export type Socio = { id: string; nome: string; user_id: string; papel: 'tesoureiro' | 'socio' }
 
-type Aba = 'painel' | 'aportes' | 'mercadorias' | 'livro'
-const abas: { id: Aba; nome: string }[] = [
-  { id: 'painel', nome: 'Início' },
-  { id: 'aportes', nome: 'Aportes' },
-  { id: 'mercadorias', nome: 'Mercadorias' },
-  { id: 'livro', nome: 'Livro-caixa' },
+type Aba = 'painel' | 'vendas' | 'emprestimos' | 'pedidos' | 'aportes' | 'estoque' | 'clientes' | 'livro'
+// As quatro primeiras ficam na barra de baixo no celular; as demais entram em "Mais"
+const principais: { id: Aba; nome: string; icone: string }[] = [
+  { id: 'painel', nome: 'Início', icone: '🏠' },
+  { id: 'vendas', nome: 'Vendas', icone: '🧴' },
+  { id: 'emprestimos', nome: 'Empréstimos', icone: '🤝' },
+  { id: 'pedidos', nome: 'Pedidos', icone: '📨' },
+]
+const secundarias: { id: Aba; nome: string; icone: string }[] = [
+  { id: 'aportes', nome: 'Aportes', icone: '💵' },
+  { id: 'estoque', nome: 'Estoque', icone: '📦' },
+  { id: 'clientes', nome: 'Clientes', icone: '👥' },
+  { id: 'livro', nome: 'Livro-caixa', icone: '📒' },
 ]
 
 function Acesso() {
@@ -97,6 +108,9 @@ export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
   const [socio, setSocio] = useState<Socio | null | undefined>(undefined)
   const [aba, setAba] = useState<Aba>('painel')
+  const [maisAberto, setMaisAberto] = useState(false)
+  const [pendentes, setPendentes] = useState(0)
+  const [versao, setVersao] = useState(0)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
@@ -105,7 +119,10 @@ export default function App() {
   }, [])
 
   const carregarSocio = useCallback(async () => {
-    const { data } = await supabase.from('socios').select('id,nome,user_id').maybeSingle()
+    const uid = (await supabase.auth.getUser()).data.user?.id
+    if (!uid) { setSocio(null); return }
+    // Filtra pelo próprio usuário: com os dois sócios cadastrados, a leitura devolve as duas linhas
+    const { data } = await supabase.from('socios').select('id,nome,user_id,papel').eq('user_id', uid).maybeSingle()
     setSocio((data as Socio | null) ?? null)
   }, [])
 
@@ -113,6 +130,13 @@ export default function App() {
     if (sessao) carregarSocio()
     else setSocio(undefined)
   }, [sessao, carregarSocio])
+
+  // Contador de pedidos aguardando (aparece na aba Pedidos)
+  useEffect(() => {
+    if (!socio) return
+    supabase.from('pedidos').select('id', { count: 'exact', head: true }).eq('status', 'pendente')
+      .then(r => setPendentes(r.count ?? 0))
+  }, [socio, versao, aba])
 
   if (!configurado) {
     return (
@@ -130,23 +154,52 @@ export default function App() {
   if (socio === undefined) return <main className="centro"><p className="suave">Carregando…</p></main>
   if (!socio) return <EntrarComoSocio aoEntrar={carregarSocio} />
 
+  const mudou = () => setVersao(v => v + 1)
+  const ir = (a: Aba) => { setAba(a); setMaisAberto(false); window.scrollTo({ top: 0 }) }
+  const naMais = secundarias.some(a => a.id === aba)
+  const rotuloPapel = socio.papel === 'tesoureiro' ? 'tesoureiro' : 'sócio'
+  const botao = (a: { id: Aba; nome: string; icone: string }) => (
+    <button key={a.id} className={aba === a.id ? 'ativa' : ''} onClick={() => ir(a.id)}>
+      <span className="icone">{a.icone}</span>
+      <span>{a.nome}</span>
+      {a.id === 'pedidos' && pendentes > 0 && <span className="selo">{pendentes}</span>}
+    </button>
+  )
+
   return (
     <div className="app">
       <header className="topo">
         <strong>Caixinha</strong>
-        <span className="suave">Olá, {socio.nome}</span>
+        <span className="suave">Olá, {socio.nome} · {rotuloPapel}</span>
         <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
-      <main className="conteudo">
-        {aba === 'painel' && <Painel />}
-        {aba === 'aportes' && <Aportes socio={socio} />}
-        {aba === 'mercadorias' && <Mercadorias />}
-        {aba === 'livro' && <LivroCaixa />}
-      </main>
+      <div className="corpo">
+        <nav className="lateral">
+          {[...principais, ...secundarias].map(botao)}
+        </nav>
+        <main className="conteudo">
+          {aba === 'painel' && <Painel socio={socio} irPara={ir} />}
+          {aba === 'vendas' && <Vendas socio={socio} aoMudar={mudou} />}
+          {aba === 'emprestimos' && <Emprestimos socio={socio} aoMudar={mudou} />}
+          {aba === 'pedidos' && <Pedidos socio={socio} aoMudar={mudou} />}
+          {aba === 'aportes' && <Aportes socio={socio} aoMudar={mudou} />}
+          {aba === 'estoque' && <Estoque socio={socio} aoMudar={mudou} />}
+          {aba === 'clientes' && <Clientes />}
+          {aba === 'livro' && <LivroCaixa socio={socio} />}
+        </main>
+      </div>
+      {maisAberto && (
+        <div className="mais" onClick={() => setMaisAberto(false)}>
+          <div className="mais-caixa" onClick={e => e.stopPropagation()}>
+            {secundarias.map(botao)}
+          </div>
+        </div>
+      )}
       <nav className="abas">
-        {abas.map(a => (
-          <button key={a.id} className={aba === a.id ? 'ativa' : ''} onClick={() => setAba(a.id)}>{a.nome}</button>
-        ))}
+        {principais.map(botao)}
+        <button className={naMais ? 'ativa' : ''} onClick={() => setMaisAberto(!maisAberto)}>
+          <span className="icone">⋯</span><span>Mais</span>
+        </button>
       </nav>
     </div>
   )

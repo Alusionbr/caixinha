@@ -2,44 +2,51 @@
 
 Atualize este arquivo ao final de cada sessão de trabalho. Quem for continuar deve ler primeiro `README.md`, depois `docs/PLANO.md` e por fim este arquivo.
 
-Última atualização: 07/10/2026
+Última atualização: 04/12/2026
 
 ## Decisões tomadas
 
-- Hospedagem dos dados: schema `caixinha` dentro de um projeto Supabase já existente do dono, porque o plano gratuito só permite 2 projetos. As tabelas do outro app (schema `public`) não são tocadas. O nome e o endereço do projeto ficam fora do repositório, apenas nos segredos e no `.env`.
-- Front-end: React + Vite + TypeScript, PWA, mobile primeiro.
-- Aporte: R$ 200 por sócio por semana (R$ 400 no total), quarta a sexta. Atraso acumula, sem multa.
-- Participação no patrimônio: proporcional ao total aportado por cada sócio.
-- Lucro: fica na caixinha para reinvestir (regra editável, tabela `regras`, chave `destino_lucro`).
-- Empréstimos: para terceiros e para os sócios; juros compostos de média 30% ao mês; o tomador pode pagar os juros e reiniciar a cobrança sobre o principal; mora de 2% ao dia, perdoável com justificativa registrada.
-- Patrimônio: critério conservador. Mercadoria e empréstimos entram pelo valor ainda não recuperado; o lucro só aparece quando o dinheiro volta.
+- Hospedagem dos dados: schema `caixinha` dentro de um projeto Supabase já existente do dono, porque o plano gratuito só permite 2 projetos. As tabelas dos outros apps (schema `public`) não são tocadas. O nome e o endereço do projeto ficam fora do repositório, apenas nos segredos e no `.env`. A isolação é por schema e RLS; a lista de usuários (`auth.users`) é compartilhada com os outros apps do projeto.
+- Front-end: React + Vite + TypeScript, PWA, mobile primeiro (barra de baixo no celular, menu lateral no computador).
+- Aporte: R$ 200 por sócio por semana, de quarta a sexta. Atraso acumula, sem multa.
+- Participação no patrimônio: proporcional ao total aportado a partir do uso do app. O saldo anterior ao app entra como saldo inicial e não conta como aporte.
+- Papéis: **tesoureiro** (guarda o dinheiro e é o único que move o caixa) e **sócio** (registra vendas, avisa pagamentos e faz pedidos). Pedidos do sócio ficam pendentes até o tesoureiro aprovar.
+- Escrita só por funções do banco; os sócios só leem as tabelas.
+- Vendas: estoque por lote mais antigo primeiro, só de lotes marcados como recebidos. Cada caixa tem 4 frascos. Venda a prazo aceita entrada, parcelas e intervalo em dias. Venda sem pagamento pode ser cancelada.
+- Empréstimos: juros simples, composto ou fixo, calculados sobre o prazo inteiro em meses de 30 dias e divididos em parcelas iguais.
+- Patrimônio = caixa + estoque a custo + a receber de clientes (valor de face) + empréstimos em aberto (principal). Mudou em relação ao critério conservador anterior: o que clientes devem por vendas já feitas agora conta. Registrado em `docs/PLANO.md`.
+- Convite: dois códigos de uso único (tesoureiro e sócio) com limite de tentativas. Uma carga inicial por papel pode ser lançada no primeiro acesso.
 
 ## Feito
 
-- [x] Banco: tabelas, RLS, views de cálculo, função de entrada dos sócios, regras iniciais (`supabase/migrations/001` e `002`).
-- [x] Cálculos validados com o exemplo do lote de R$ 580 dividido em 4 partes de R$ 190: lucro R$ 180, ROI 31%, dinheiro volta em 4 dias, patrimônio fecha certo semana a semana.
-- [x] Telas: login, entrada dos sócios, Início, Aportes, Mercadorias, Livro-caixa.
+- [x] Banco: migrações `001` a `004` aplicadas (tabelas, RLS, funções, views, papéis, vendas, pedidos, empréstimos).
+- [x] Saldos de partida de 27/11/2026 carregados direto no banco (não estão no git de propósito). Modelo sem dados em `supabase/seed-modelo.sql`.
+- [x] Testes de cenário no banco, com desfazer: aporte, venda à vista e a prazo, cancelamento, empréstimo com os três tipos de juros, pedido aprovado e recusado, saldo insuficiente.
+- [x] Telas: login, entrada dos sócios, Início, Vendas, Empréstimos, Pedidos, Aportes, Estoque, Clientes, Livro-caixa.
 - [x] Build de produção sem erros.
 
 ## Pendente
 
-- [ ] Liberar o schema `caixinha` em *Settings → API → Exposed schemas* no Supabase (ação manual, obrigatória).
-- [ ] Os dois sócios criarem conta e informarem o código de convite.
-- [ ] Informar o valor já arrecadado e a data de início da caixinha, e lançar como `Ajuste` de entrada no livro-caixa.
-- [ ] Publicar o app (Vercel, Netlify ou GitHub Pages) com as variáveis de ambiente.
-- [ ] Fase 2: tela de empréstimos (cadastro, juros compostos, pagar só os juros e reiniciar, mora de 2% ao dia, perdão com justificativa), payback e ROI por tipo.
-- [ ] Fase 3: lembretes (quarta de manhã e sexta à tarde), alertas de parcela vencendo, exportação em PDF e planilha.
-- [ ] Fase 4: tipo "Outro negócio" com campos personalizados e edição das regras pela tela.
+- [ ] Liberar o schema `caixinha` em *Settings → API → Exposed schemas* no Supabase (ação manual, obrigatória; não foi possível verificar daqui).
+- [ ] Os dois sócios criarem conta e informarem o código do seu papel.
+- [ ] Revisar os preços na tabela `regras` (chave `perfume_precos`) se mudarem.
+- [ ] Testar no celular real: fluxo de venda, recebimento, pedido e cobrança pelo WhatsApp.
+- [ ] Fase 3: lembretes automáticos (quarta de manhã e sexta à tarde), exportação em PDF e planilha.
+- [ ] Fase 4: edição das regras pela tela, mora por atraso em empréstimo, perdão de mora com justificativa.
+- [ ] Teste de saldo insuficiente em retirada com sócio válido (o teste feito usou sócio vazio e não exercitou essa trava).
 
 ## Pontos de atenção
 
 - O plano gratuito do Supabase pausa projetos sem uso por um período. Se o app parar de responder, reative o projeto no painel.
-- Os alertas de segurança do Supabase podem listar itens do schema `public`, que pertence a outro app e não tem relação com a caixinha. Filtre pelo schema `caixinha` ao revisar.
+- Os alertas de segurança do Supabase podem listar itens de outros schemas; filtre por `caixinha` ao revisar.
 - Segurança: leia `SECURITY.md` antes de mexer em chaves, políticas RLS ou publicação. Ative o hook com `git config core.hooksPath .githooks`.
-- Proteções pendentes no banco (script em `supabase/migrations/003_endurecimento.sql`, ainda não aplicada no banco: a aplicação foi cancelada; rode no SQL Editor do Supabase): restringir edição da tabela `socios`, validar `criado_por` nos lançamentos, bloquear update/delete do livro-caixa por gatilho, limitar tentativas do código de convite e apagá-lo após o 2º sócio.
-- A função `entrar_como_socio` vive no schema `caixinha` e só funciona depois que o schema for exposto na API.
-- Para trocar o código de convite: `update caixinha.config set valor = 'novo-codigo' where chave = 'codigo_convite';`
+- Para trocar um código de convite ainda não usado: `update caixinha.config set valor = 'novo' where chave = 'codigo_convite';` (sócio) ou `chave = 'codigo_tesoureiro'`.
+- Corrigir um lançamento de venda, empréstimo ou aporte: faça pela tela de origem. O estorno do livro-caixa só é liberado para ajuste, multa, outros investimentos e retirada, porque os demais mexem em parcelas e estoque.
 
-## Como retomar com outra ferramenta
+## Como retomar com outra ferramenta ou pessoa
 
-Ao abrir uma nova sessão, forneça: este repositório, o `docs/PLANO.md` e o acesso ao projeto Supabase. Diga qual fase seguir (a próxima é a Fase 2) e peça para respeitar as "Regras de ouro" do README. Todo texto do app, comentários e documentação ficam em português.
+1. Forneça este repositório, o `docs/PLANO.md` e acesso ao projeto Supabase (sem colar chaves em conversas ou arquivos).
+2. Diga qual item da lista "Pendente" seguir e peça para respeitar as "Regras de ouro" do `README.md`.
+3. Para mexer no banco, crie uma nova migração numerada (`005_...sql`); nunca edite as já aplicadas.
+4. Mudou regra de cálculo? Atualize `docs/PLANO.md` no mesmo commit.
+5. Todo texto do app, comentários e documentação ficam em português.

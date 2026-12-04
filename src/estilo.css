@@ -27,10 +27,31 @@ button.pequeno { padding: 6px 10px; font-size: .85rem; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .topo { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--cartao); border-bottom: 1px solid var(--borda); }
 .topo .suave { margin-left: auto; font-size: .875rem; }
-.conteudo { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 16px 88px; }
-.abas { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--cartao); border-top: 1px solid var(--borda); padding-bottom: env(safe-area-inset-bottom); }
-.abas button { flex: 1; background: none; color: var(--suave); border-radius: 0; padding: 14px 4px; font-size: .85rem; }
-.abas button.ativa { color: var(--marca); font-weight: 600; box-shadow: inset 0 2px 0 var(--marca); }
+.conteudo { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 16px 96px; min-width: 0; }
+/* Barra de baixo (celular) */
+.abas { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--cartao); border-top: 1px solid var(--borda); padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
+.abas button, .lateral button, .mais-caixa button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; color: var(--suave); border-radius: 0; font-size: .75rem; }
+.abas button { flex: 1; padding: 8px 2px 10px; }
+.abas button.ativa, .lateral button.ativa, .mais-caixa button.ativa { color: var(--marca); font-weight: 600; }
+.abas button.ativa { box-shadow: inset 0 2px 0 var(--marca); }
+.icone { font-size: 1.25rem; line-height: 1; }
+.selo { position: absolute; top: 4px; left: 54%; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--erro); color: #fff; font-size: .7rem; line-height: 18px; text-align: center; }
+.mais { position: fixed; inset: 0; background: rgba(16, 24, 40, .35); z-index: 15; display: flex; align-items: flex-end; }
+.mais-caixa { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--cartao); border-radius: 16px 16px 0 0; padding: 16px 8px 84px; }
+.mais-caixa button { padding: 12px 4px; font-size: .8rem; }
+.corpo { flex: 1; display: flex; }
+.lateral { display: none; }
+
+/* Desktop: menu lateral no lugar da barra de baixo */
+@media (min-width: 900px) {
+  .abas, .mais { display: none; }
+  .lateral { display: flex; flex-direction: column; gap: 2px; width: 200px; padding: 16px 8px; background: var(--cartao); border-right: 1px solid var(--borda); position: sticky; top: 0; align-self: flex-start; min-height: calc(100vh - 49px); }
+  .lateral button { flex-direction: row; gap: 10px; padding: 10px 12px; font-size: .95rem; text-align: left; border-radius: 8px; }
+  .lateral button.ativa { background: var(--marca-clara); }
+  .lateral .selo { position: static; margin-left: auto; }
+  .conteudo { max-width: 860px; padding-bottom: 32px; }
+  .grade { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
 
 .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .numero { font-size: 1.6rem; font-weight: 700; }
@@ -46,3 +67,22 @@ button.pequeno { padding: 6px 10px; font-size: .85rem; }
 .barra { display: grid; grid-template-columns: 78px 1fr 92px; gap: 8px; align-items: center; font-size: .8rem; }
 .barra .trilho { background: var(--marca-clara); border-radius: 4px; height: 14px; }
 .barra .preenche { background: var(--marca); height: 100%; border-radius: 4px; }
+
+/* Componentes novos */
+button.grande { width: 100%; padding: 14px; font-size: 1.05rem; font-weight: 600; }
+button.cabeca { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: none; color: var(--texto); padding: 0; text-align: left; }
+.resumo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.detalhe { margin-top: 10px; border-top: 1px solid var(--borda); padding-top: 6px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.sub { padding: 10px; background: var(--fundo); border-radius: 8px; margin-top: 6px; }
+.botao-link { display: inline-block; padding: 6px 10px; font-size: .85rem; border-radius: 8px; background: #dcfce7; color: #166534; text-decoration: none; }
+.segmento { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--fundo); border-radius: 10px; }
+.segmento button { background: none; color: var(--suave); }
+.segmento button.ativo { background: var(--cartao); color: var(--marca); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+label.marcar { display: flex; flex-direction: row; gap: 8px; align-items: center; color: var(--texto); font-size: .95rem; }
+label.marcar input { width: auto; }
+.previa { background: var(--fundo); border-radius: 8px; padding: 4px 12px; font-size: .9rem; }
+.vazio { text-align: center; padding: 12px; }
+.aviso-topo { background: #fef0c7; color: var(--alerta); font-weight: 600; text-align: left; }
+.atalho { background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); padding: 14px 10px; font-size: .9rem; }
+button.link.pequeno { padding: 2px 0; }
