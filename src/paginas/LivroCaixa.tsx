@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
-import { brl, dataBR, hojeISO, msgErro, rotuloTipo, sentidoPadrao } from '../util'
+import type { Socio } from '../App'
+import { brl, dataBR, hojeISO, msgErro, paraNumero, rotuloTipo, sentidoPadrao } from '../util'
 import type { Tipo } from '../util'
 
 type Mov = {
@@ -8,10 +9,13 @@ type Mov = {
   conta_id: string; investimento_id: string | null; socio_id: string | null; descricao: string | null; estorno_de: string | null
 }
 
-// Tipos que o usuário pode lançar à mão (compras e vendas de mercadoria têm tela própria)
-const tiposManuais: Tipo[] = ['aporte', 'retirada', 'ajuste', 'juros', 'multa', 'emprestimo_saida', 'emprestimo_recebimento', 'outro_investimento', 'outro_retorno']
+// Lançamentos manuais (aportes, retiradas, vendas e empréstimos têm tela própria)
+const tiposManuais: Tipo[] = ['ajuste', 'multa', 'outro_investimento', 'outro_retorno']
+// Só estes podem ser estornados aqui; os demais se corrigem na tela de origem (vendas, empréstimos, aportes)
+const estornaveis: Tipo[] = ['ajuste', 'multa', 'outro_investimento', 'outro_retorno', 'retirada']
 
-export default function LivroCaixa() {
+export default function LivroCaixa({ socio }: { socio: Socio }) {
+  const ehTes = socio.papel === 'tesoureiro'
   const [movs, setMovs] = useState<Mov[]>([])
   const [saldo, setSaldo] = useState(0)
   const [tipo, setTipo] = useState<Tipo>('ajuste')
@@ -49,7 +53,7 @@ export default function LivroCaixa() {
     e.preventDefault()
     setErro('')
     try {
-      const v = Number(valor.replace(',', '.'))
+      const v = paraNumero(valor)
       if (!(v > 0)) throw new Error('Informe um valor maior que zero')
       const r = await supabase.from('movimentacoes').insert({ data, tipo, sentido, valor: v, conta_id: await conta(), descricao: descricao || null })
       if (r.error) throw r.error
@@ -87,7 +91,7 @@ export default function LivroCaixa() {
         <p className="rotulo">Para registrar o valor que a caixinha já tinha antes do app, lance um <strong>Ajuste</strong> de entrada na data de início.</p>
       </div>
 
-      <form className="bloco coluna" onSubmit={lancar}>
+      {ehTes && <form className="bloco coluna" onSubmit={lancar}>
         <h2 style={{ margin: 0 }}>Novo lançamento</h2>
         <div className="duas">
           <label>Tipo
@@ -108,7 +112,8 @@ export default function LivroCaixa() {
         </div>
         <label>Descrição<input value={descricao} onChange={e => setDescricao(e.target.value)} /></label>
         <button>Lançar</button>
-      </form>
+      </form>}
+      {!ehTes && <p className="rotulo">O livro-caixa é só para consulta. Quem lança é o tesoureiro; para pedir dinheiro use a aba Pedidos.</p>}
 
       <div className="bloco">
         <h2 style={{ marginTop: 0 }}>Últimos lançamentos</h2>
@@ -120,7 +125,7 @@ export default function LivroCaixa() {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div className={m.sentido === 'entrada' ? 'ok' : 'erro'}>{m.sentido === 'entrada' ? '+' : '−'}{brl(m.valor)}</div>
-              {!m.estorno_de && !estornados.has(m.id) && <button className="link pequeno" onClick={() => estornar(m)}>Estornar</button>}
+              {ehTes && !m.estorno_de && !estornados.has(m.id) && estornaveis.includes(m.tipo) && <button className="link pequeno" onClick={() => estornar(m)}>Estornar</button>}
             </div>
           </div>
         ))}

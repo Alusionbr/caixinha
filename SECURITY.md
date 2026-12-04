@@ -8,7 +8,8 @@ Este app guarda dados financeiros de dois sócios. Esta página explica como o p
 - **Nenhuma chave secreta no projeto.** A chave `service_role`, senhas do banco e tokens nunca devem entrar neste repositório nem no app.
 - **Arquivos sensíveis fora do git.** `.env` e similares estão no `.gitignore`. O hook `.githooks/pre-commit` e o fluxo `Segurança` do GitHub bloqueiam chaves, senhas e arquivos de credencial.
 - **Livro-caixa imutável.** Lançamentos não são editados nem apagados; correção é estorno.
-- **Acesso restrito a dois sócios.** O cadastro exige um código de convite e aceita no máximo 2 sócios.
+- **Acesso restrito a dois sócios.** O cadastro exige um código de convite de uso único e aceita no máximo 2 sócios (um deles tesoureiro).
+- **Só o tesoureiro move dinheiro.** Os sócios apenas leem as tabelas; toda escrita passa por funções do banco que conferem o papel. O outro sócio cria pedidos que o tesoureiro aprova.
 - **Política de segurança do navegador (CSP).** O build só permite scripts do próprio app e conexões com o Supabase.
 
 ## Antes de começar a desenvolver
@@ -33,7 +34,7 @@ Para varrer tudo manualmente: `scripts/verificar-segredos.sh --tudo`.
 1. No Supabase, em *Project Settings → API*, gere uma nova chave e desative a antiga.
 2. Atualize os segredos do GitHub (`VITE_SUPABASE_ANON_KEY`) e o arquivo `.env` local.
 3. Remova a chave do histórico do git se ela foi commitada (reescrita de histórico) e considere o repositório comprometido até lá.
-4. Se for o código de convite: `update caixinha.config set valor = '<novo>' where chave = 'codigo_convite';`
+4. Se for um código de convite ainda não usado: `update caixinha.config set valor = '<novo>' where chave in ('codigo_convite', 'codigo_tesoureiro');` (um por vez).
 
 ## Configurações do GitHub recomendadas
 
