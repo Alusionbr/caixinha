@@ -86,3 +86,5 @@ label.marcar input { width: auto; }
 .aviso-topo { background: #fef0c7; color: var(--alerta); font-weight: 600; text-align: left; }
 .atalho { background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); padding: 14px 10px; font-size: .9rem; }
 button.link.pequeno { padding: 2px 0; }
+
+.sobreposicao { position: fixed; inset: 0; background: rgba(16, 24, 40, .35); z-index: 30; display: flex; }

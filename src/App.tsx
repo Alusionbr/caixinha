@@ -104,11 +104,56 @@ function EntrarComoSocio({ aoEntrar }: { aoEntrar: () => void }) {
   )
 }
 
+function AlterarSenha({ aoFechar }: { aoFechar: () => void }) {
+  const [nova, setNova] = useState('')
+  const [repetir, setRepetir] = useState('')
+  const [erro, setErro] = useState('')
+  const [feito, setFeito] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault()
+    setErro('')
+    if (nova.length < 8) { setErro('Use pelo menos 8 caracteres'); return }
+    if (nova !== repetir) { setErro('As duas senhas não são iguais'); return }
+    setOcupado(true)
+    const { error } = await supabase.auth.updateUser({ password: nova })
+    setOcupado(false)
+    if (error) setErro(msgErro(error))
+    else setFeito(true)
+  }
+
+  return (
+    <div className="sobreposicao" onClick={aoFechar}>
+      <form className="cartao coluna" style={{ margin: 'auto 16px', maxWidth: 380, width: '100%' }} onClick={e => e.stopPropagation()} onSubmit={salvar}>
+        <h2 style={{ margin: 0 }}>Alterar senha</h2>
+        {feito ? (
+          <>
+            <p className="ok">Senha alterada.</p>
+            <button type="button" onClick={aoFechar}>Fechar</button>
+          </>
+        ) : (
+          <>
+            <label>Nova senha<input type="password" value={nova} onChange={e => setNova(e.target.value)} autoComplete="new-password" required minLength={8} /></label>
+            <label>Repita a nova senha<input type="password" value={repetir} onChange={e => setRepetir(e.target.value)} autoComplete="new-password" required minLength={8} /></label>
+            {erro && <p className="erro">{erro}</p>}
+            <div className="duas">
+              <button disabled={ocupado}>Salvar</button>
+              <button type="button" className="sec" onClick={aoFechar}>Cancelar</button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
+  )
+}
+
 export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
   const [socio, setSocio] = useState<Socio | null | undefined>(undefined)
   const [aba, setAba] = useState<Aba>('painel')
   const [maisAberto, setMaisAberto] = useState(false)
+  const [trocandoSenha, setTrocandoSenha] = useState(false)
   const [pendentes, setPendentes] = useState(0)
   const [versao, setVersao] = useState(0)
 
@@ -171,8 +216,10 @@ export default function App() {
       <header className="topo">
         <strong>Caixinha</strong>
         <span className="suave">Olá, {socio.nome} · {rotuloPapel}</span>
+        <button className="link" onClick={() => setTrocandoSenha(true)}>Senha</button>
         <button className="link" onClick={() => supabase.auth.signOut()}>Sair</button>
       </header>
+      {trocandoSenha && <AlterarSenha aoFechar={() => setTrocandoSenha(false)} />}
       <div className="corpo">
         <nav className="lateral">
           {[...principais, ...secundarias].map(botao)}
